@@ -1,4 +1,4 @@
-name: Build MotionCraft APK (v4)
+name: Build MotionCraft APK (v5)
 
 on:
   push:
@@ -56,5 +56,5 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: MotionCraft-v4-Release-APK
+          name: MotionCraft-v5-Release-APK
           path: app_build/build/app/outputs/flutter-apk/app-release.apk
