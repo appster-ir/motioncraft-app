@@ -33,11 +33,30 @@ jobs:
           echo "Extracting $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d app_build
 
-      - name: Ensure Android minSdk >= 24
-        run: >
-          python3 -c "import os, re;
-          [open(p, 'w', encoding='utf-8').write(re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 24', re.sub(r'minSdk\s*=?\s*flutter\.minSdkVersion', 'minSdk = 24' if p.endswith('.kts') else 'minSdk 24', open(p, 'r', encoding='utf-8').read())))
-          for p in ['app_build/android/app/build.gradle.kts', 'app_build/android/app/build.gradle'] if os.path.exists(p)]"
+      - name: Patch minSdk and Surface export
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          for p in ['app_build/android/app/build.gradle.kts', 'app_build/android/app/build.gradle']:
+              if os.path.exists(p):
+                  txt = open(p, 'r', encoding='utf-8').read()
+                  txt = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 24', txt)
+                  txt = re.sub(r'minSdk\s+flutter\.minSdkVersion', 'minSdk 24', txt)
+                  txt = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 24', txt)
+                  open(p, 'w', encoding='utf-8').write(txt)
+                  print('Patched:', p, len(txt), 'bytes')
+          kt = 'app_build/android/app/src/main/kotlin/ir/appster/motioncraft/MainActivity.kt'
+          if os.path.exists(kt):
+              code = open(kt, 'r', encoding='utf-8').read()
+              code = re.sub(
+                  r'val dm = activity\.getSystemService.*?virtualDisplay = vd',
+                  'videoEncoder = encoder\n        inputSurface = surf\n        virtualDisplay = null',
+                  code,
+                  flags=re.S,
+              )
+              open(kt, 'w', encoding='utf-8').write(code)
+              print('Patched MainActivity.kt:', len(code), 'bytes')
+          EOF
 
       - name: Get dependencies & Build Release APK
         working-directory: app_build
