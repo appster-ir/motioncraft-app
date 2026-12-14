@@ -27,26 +27,17 @@ jobs:
       - name: Initialize clean Flutter Android scaffold
         run: flutter create --platforms=android --org ir.appster --project-name motioncraft app_build
 
-      - name: Extract motioncraft_app.zip over scaffold
-        run: unzip -o motioncraft_app.zip -d app_build
-
-      - name: Download Vazirmatn Fonts
+      - name: Extract latest motioncraft_app zip over scaffold
         run: |
-          mkdir -p app_build/assets/fonts
-          curl -fSL "https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Bold.ttf" -o app_build/assets/fonts/Vazirmatn-Bold.ttf || curl -fSL "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Bold.ttf" -o app_build/assets/fonts/Vazirmatn-Bold.ttf
-          curl -fSL "https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Medium.ttf" -o app_build/assets/fonts/Vazirmatn-Medium.ttf || curl -fSL "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Medium.ttf" -o app_build/assets/fonts/Vazirmatn-Medium.ttf
+          ZIP_FILE=$(ls -t motioncraft_app*.zip | head -n 1)
+          echo "Extracting $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d app_build
 
       - name: Ensure Android minSdk >= 24
-        run: |
-          python3 - << 'EOF'
-          import os, re
-          for path in ["app_build/android/app/build.gradle.kts", "app_build/android/app/build.gradle"]:
-              if os.path.exists(path):
-                  txt = open(path, "r", encoding="utf-8").read()
-                  txt = re.sub(r"minSdk\s*=?\s*flutter\.minSdkVersion", "minSdk = 24" if path.endswith(".kts") else "minSdk 24", txt)
-                  txt = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 24", txt)
-                  open(path, "w", encoding="utf-8").write(txt)
-          EOF
+        run: >
+          python3 -c "import os, re;
+          [open(p, 'w', encoding='utf-8').write(re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 24', re.sub(r'minSdk\s*=?\s*flutter\.minSdkVersion', 'minSdk = 24' if p.endswith('.kts') else 'minSdk 24', open(p, 'r', encoding='utf-8').read())))
+          for p in ['app_build/android/app/build.gradle.kts', 'app_build/android/app/build.gradle'] if os.path.exists(p)]"
 
       - name: Get dependencies & Build Release APK
         working-directory: app_build
