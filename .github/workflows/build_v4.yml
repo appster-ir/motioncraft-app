@@ -1,4 +1,4 @@
-name: Build MotionCraft APK
+name: Build MotionCraft APK (v4)
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
           echo "Extracting $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d app_build
 
-      - name: Patch minSdk and Surface export
+      - name: Ensure Android minSdk >= 24
         run: |
           python3 - << 'EOF'
           import os, re
@@ -44,18 +44,7 @@ jobs:
                   txt = re.sub(r'minSdk\s+flutter\.minSdkVersion', 'minSdk 24', txt)
                   txt = re.sub(r'minSdkVersion\s+flutter\.minSdkVersion', 'minSdkVersion 24', txt)
                   open(p, 'w', encoding='utf-8').write(txt)
-                  print('Patched:', p, len(txt), 'bytes')
-          kt = 'app_build/android/app/src/main/kotlin/ir/appster/motioncraft/MainActivity.kt'
-          if os.path.exists(kt):
-              code = open(kt, 'r', encoding='utf-8').read()
-              code = re.sub(
-                  r'val dm = activity\.getSystemService.*?virtualDisplay = vd',
-                  'videoEncoder = encoder\n        inputSurface = surf\n        virtualDisplay = null',
-                  code,
-                  flags=re.S,
-              )
-              open(kt, 'w', encoding='utf-8').write(code)
-              print('Patched MainActivity.kt:', len(code), 'bytes')
+                  print('Patched minSdk in:', p, len(txt), 'bytes')
           EOF
 
       - name: Get dependencies & Build Release APK
@@ -67,5 +56,5 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: MotionCraft-Release-APK
+          name: MotionCraft-v4-Release-APK
           path: app_build/build/app/outputs/flutter-apk/app-release.apk
